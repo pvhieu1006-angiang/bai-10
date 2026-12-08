@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm Tra Trắc Nghiệm Sinh Học - Bài 10: Trao Đổi Chất Qua Màng Tế Bào</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        /* Cho phép nhập liệu ở các ô input */
+        input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.39);
+            transform: translateY(-2px);
+        }
+        .tab-inactive {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+        .tab-inactive:hover {
+            background-color: #e2e8f0;
+        }
+        @keyframes pulse-celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .celebrate-card {
+            animation: pulse-celebrate 2.5s infinite ease-in-out;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header & Navigation Tabs -->
+    <header class="bg-white shadow-md sticky top-0 z-40 border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white font-extrabold text-xl shadow">
+                    🧬
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">SINH HỌC 10 - BÀI 10</h1>
+                    <p class="text-xs sm:text-sm text-emerald-600 font-semibold">Trao Đổi Chất Qua Màng Tế Bào</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs nổi bật -->
+            <nav class="flex flex-wrap items-center gap-2 sm:gap-3" role="tablist">
+                <button id="tab-btn-exam" onclick="switchTab('exam')" class="tab-active px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2">
+                    <span>📝</span> Làm Bài Thi
+                </button>
+                <button id="tab-btn-scores" onclick="switchTab('scores')" class="tab-inactive px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2">
+                    <span>🏆</span> Bảng Điểm & Xuất Dữ Liệu
+                </button>
+                <button id="tab-btn-export" onclick="downloadDocx()" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base shadow transition-all duration-200 flex items-center gap-2">
+                    <span>📥</span> Tải Đề (.doc)
+                </button>
+            </nav>
+
+            <!-- Sound & MC Toggle -->
+            <div class="flex items-center gap-2">
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm border border-indigo-200 flex items-center gap-1.5 transition">
+                    <span id="sound-icon">🔊</span> <span id="sound-text" class="hidden sm:inline">Âm thanh: BẬT</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Floating Status Bar (Hiển thị khi đang thi) -->
+    <div id="exam-status-bar" class="hidden bg-slate-900 text-white py-2.5 px-4 shadow-lg sticky top-[68px] z-30 border-b border-slate-700">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-sm sm:text-base">
+            <div class="flex items-center gap-4">
+                <span class="font-semibold text-sky-400">👤 <span id="display-student-name">---</span></span>
+                <span class="font-semibold text-emerald-400">🏫 Lớp: <span id="display-student-class">---</span></span>
+            </div>
+            <div class="flex items-center gap-4 sm:gap-6">
+                <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
+                    <span>⏱️ Thời gian:</span>
+                    <span id="timer-display" class="font-mono font-bold text-amber-400 text-lg">00:00</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-rose-950/80 px-3 py-1 rounded-lg border border-rose-700">
+                    <span>⚠️ Thoát tab:</span>
+                    <span id="tab-leave-count" class="font-mono font-bold text-rose-400 text-lg">0</span>
+                </div>
+                <button onclick="confirmSubmitExam()" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold px-4 py-1.5 rounded-lg shadow transition">
+                    Nộp Bài ✅
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- TAB 1: LÀM BÀI THI -->
+        <section id="tab-exam" class="space-y-6">
+            
+            <!-- Màn hình nhập thông tin bắt đầu -->
+            <div id="start-screen" class="max-w-xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8 mt-4">
+                <div class="text-center mb-6">
+                    <span class="inline-block px-4 py-1.5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs uppercase tracking-wider mb-3">
+                        Hệ Thống Kiểm Tra Trực Tuyến Thông Minh
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Thông Tin Thí Sinh</h2>
+                    <p class="text-slate-500 mt-2 text-sm sm:text-base">Vui lòng nhập đầy đủ Họ tên và Lớp học để hệ thống tạo mã đề ngẫu nhiên.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Họ và tên học sinh <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-name" placeholder="Ví dụ: Nguyễn Văn An" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-base font-medium transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Lớp học <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-class" placeholder="Ví dụ: 10A1" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-base font-medium transition">
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800 space-y-1.5">
+                    <p class="font-bold flex items-center gap-1.5">🛡️ Quy chế phòng thi tự động:</p>
+                    <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm">
+                        <li>Hệ thống tự động <strong>xáo trộn thứ tự câu hỏi và 4 đáp án A, B, C, D</strong>.</li>
+                        <li>Khóa tính năng bôi đen, sao chép nội dung và chuột phải.</li>
+                        <li>Hệ thống tự động ghi nhận <strong>số lần thoát tab / chuyển cửa sổ</strong>.</li>
+                        <li>Thang điểm 10: <strong>Phần I</strong> (34 câu - 6.0 điểm) & <strong>Phần II</strong> (4 câu Đúng/Sai - 4.0 điểm).</li>
+                    </ul>
+                </div>
+
+                <button onclick="startExam()" class="mt-6 w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-lg shadow-lg shadow-blue-500/30 transition transform active:scale-95">
+                    🚀 BẮT ĐẦU LÀM BÀI NGAY
+                </button>
+            </div>
+
+            <!-- Khu vực hiển thị câu hỏi thi -->
+            <div id="quiz-container" class="hidden space-y-8">
+                <!-- Banner MC Động viên -->
+                <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-2xl p-4 text-white shadow-md flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">🤖</span>
+                        <div>
+                            <p class="text-xs uppercase tracking-wider font-bold text-indigo-200">Trợ lý MC Đồng Hành</p>
+                            <p id="mc-live-message" class="font-semibold text-sm sm:text-base">Chúc bạn làm bài thật bình tĩnh, tự tin và đạt điểm tối đa nhé!</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-xs text-indigo-100 block">Tiến độ làm bài</span>
+                        <span id="progress-text" class="font-extrabold text-lg sm:text-xl">0 / 38 câu</span>
+                    </div>
+                </div>
+
+                <!-- PHẦN I -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+                    <div class="border-b-2 border-blue-100 pb-4 mb-6 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="px-3 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs uppercase">Phần I (6.0 điểm)</span>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Trắc Nghiệm Nhiều Lựa Chọn</h3>
+                        </div>
+                        <p class="text-sm text-slate-500 font-medium">Mỗi câu chọn 1 đáp án đúng nhất (34 câu)</p>
+                    </div>
+                    <div id="part1-questions" class="space-y-6"></div>
+                </div>
+
+                <!-- PHẦN II -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-8">
+                    <div class="border-b-2 border-emerald-100 pb-4 mb-6 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs uppercase">Phần II (4.0 điểm)</span>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Trắc Nghiệm Đúng / Sai</h3>
+                        </div>
+                        <p class="text-sm text-slate-500 font-medium">Trong mỗi ý a), b), c), d) ở mỗi câu, chọn Đúng hoặc Sai (4 câu)</p>
+                    </div>
+                    <div id="part2-questions" class="space-y-8"></div>
+                </div>
+
+                <!-- Nút nộp bài cuối trang -->
+                <div class="flex justify-center pt-4 pb-10">
+                    <button onclick="confirmSubmitExam()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-xl shadow-xl shadow-emerald-500/30 transition transform hover:scale-105">
+                        🎯 HOÀN THÀNH & NỘP BÀI
+                    </button>
+                </div>
+            </div>
+
+            <!-- Màn hình Kết Quả & Động Viên Cỡ Chữ Lớn Sặc Sỡ -->
+            <div id="result-screen" class="hidden space-y-8">
+                <div id="celebration-banner" class="celebrate-card rounded-3xl p-6 sm:p-10 text-center text-white shadow-2xl relative overflow-hidden bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-700 border-4 border-amber-300">
+                    <div class="text-6xl sm:text-7xl mb-4" id="result-trophy">🏆🌟🎉</div>
+                    <h2 class="text-3xl sm:text-5xl font-black tracking-tight uppercase drop-shadow-md mb-3" id="result-title">
+                        XUẤT SẮC TUYỆT VỜI!
+                    </h2>
+                    <p class="text-xl sm:text-3xl font-extrabold text-amber-300 drop-shadow mb-6 leading-snug" id="result-encouragement">
+                        Chúc mừng em đã hoàn thành xuất sắc bài kiểm tra! Kiến thức Sinh học của em thật đáng ngưỡng mộ!
+                    </p>
+
+                    <!-- Các thẻ thành tích nổi bật -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto mt-6">
+                        <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 border border-white/30">
+                            <div class="text-3xl mb-1">🎯</div>
+                            <div class="text-xs sm:text-sm uppercase font-bold text-amber-200">Tổng Điểm</div>
+                            <div class="text-3xl sm:text-4xl font-black text-white mt-1" id="res-total-score">0.0</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 border border-white/30">
+                            <div class="text-3xl mb-1">📘</div>
+                            <div class="text-xs sm:text-sm uppercase font-bold text-sky-200">Điểm Phần I</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-white mt-1" id="res-part1-score">0.0</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 border border-white/30">
+                            <div class="text-3xl mb-1">📗</div>
+                            <div class="text-xs sm:text-sm uppercase font-bold text-emerald-200">Điểm Phần II</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-white mt-1" id="res-part2-score">0.0</div>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-md rounded-2xl p-4 border border-white/30">
+                            <div class="text-3xl mb-1">⚡</div>
+                            <div class="text-xs sm:text-sm uppercase font-bold text-rose-200">Thời Gian / Thoát Tab</div>
+                            <div class="text-lg sm:text-xl font-extrabold text-white mt-2" id="res-time-tab">00:00 | 0 lần</div>
+                        </div>
+                    </div>
+
+                    <!-- Huy hiệu thành tích -->
+                    <div id="achievement-badges" class="flex flex-wrap justify-center gap-3 mt-6"></div>
+
+                    <!-- Trạng thái gửi điểm tự động lên Google Sheet -->
+                    <div id="auto-sync-status" class="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/20 backdrop-blur-md border border-white/40 text-sm sm:text-base font-bold text-white shadow">
+                        <span>⏳</span> Đang tự động gửi kết quả về Google Sheet của giáo viên...
+                    </div>
+                </div>
+
+                <!-- Các nút hành động sau thi -->
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="switchTab('scores')" class="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-lg flex items-center gap-2 transition">
+                        <span>📊</span> Xem Bảng Điểm & Xuất Google Sheet
+                    </button>
+                    <button onclick="resetForNewTurn()" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-base shadow-lg flex items-center gap-2 transition">
+                        <span>🔄</span> Làm Lại Lượt Mới (Đảo Đề)
+                    </button>
+                </div>
+
+                <!-- Xem lại chi tiết đáp án -->
+                <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-8">
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                        <span>🔍</span> Chi Tiết Bài Làm & Giải Thích Đáp Án
+                    </h3>
+                    <div id="review-container" class="space-y-6"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: BẢNG ĐIỂM & TRÍCH XUẤT GOOGLE SHEET -->
+        <section id="tab-scores" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">📊 Bảng Tổng Hợp Kết Quả Học Sinh</h2>
+                        <p class="text-sm text-slate-500 mt-1">Cấu trúc cột chuẩn xuất trực tiếp sang Google Sheets / Excel.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="copyForGoogleSheet()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow flex items-center gap-2 transition">
+                            <span>📋</span> Copy Dán Vào Google Sheet
+                        </button>
+                        <button onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow flex items-center gap-2 transition">
+                            <span>📄</span> Tải File Kết Quả (.CSV)
+                        </button>
+                        <button onclick="openGoogleSheetModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow flex items-center gap-2 transition">
+                            <span>☁️</span> Gửi Lên Google Sheet Webhook
+                        </button>
+                        <button onclick="confirmClearScores()" class="px-4 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm flex items-center gap-2 transition">
+                            <span>🗑️</span> Xóa Lịch Sử
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bảng dữ liệu đúng thứ tự 8 cột yêu cầu -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-800 text-white font-bold">
+                                <th class="p-3.5 border-b border-slate-700">Thời gian nộp bài</th>
+                                <th class="p-3.5 border-b border-slate-700">Họ và tên</th>
+                                <th class="p-3.5 border-b border-slate-700">Lớp</th>
+                                <th class="p-3.5 border-b border-slate-700 text-center">Tổng điểm</th>
+                                <th class="p-3.5 border-b border-slate-700 text-center">Điểm phần I</th>
+                                <th class="p-3.5 border-b border-slate-700 text-center">Điểm phần II</th>
+                                <th class="p-3.5 border-b border-slate-700 text-center">Thời gian làm bài</th>
+                                <th class="p-3.5 border-b border-slate-700 text-center">Số lần thoát tab</th>
+                            </tr>
+                        </thead>
+                        <tbody id="score-table-body" class="divide-y divide-slate-200 bg-white">
+                            <!-- Dữ liệu render bằng JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-scores-msg" class="text-center py-10 text-slate-400 font-medium hidden">
+                    Chưa có dữ liệu bài làm nào được lưu trên trình duyệt này.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Modal Thông Báo / Xác Nhận (Thay thế alert/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="text-4xl mb-3 text-center" id="modal-icon">⚠️</div>
+            <h3 class="text-xl font-extrabold text-slate-900 text-center mb-2" id="modal-title">Thông Báo</h3>
+            <p class="text-slate-600 text-center text-sm sm:text-base mb-6" id="modal-message">Nội dung thông báo</p>
+            <div id="modal-extra-input" class="hidden mb-4">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Dán URL Google Apps Script Web App:</label>
+                <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                <p class="text-xs text-slate-400 mt-1">Dữ liệu sẽ được gửi bằng phương thức POST JSON với 8 trường tương ứng.</p>
+            </div>
+            <div class="flex justify-center gap-3" id="modal-actions">
+                <button id="modal-cancel-btn" onclick="closeModal()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition">Đóng</button>
+                <button id="modal-confirm-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. NGÂN HÀNG CÂU HỎI BÀI 10 (SINH HỌC 10)
+        // ==========================================
+        const part1Bank = [
+            { id: 1, q: "Trao đổi chất qua màng tế bào là quá trình", options: ["tổng hợp các hợp chất hữu cơ phức tạp bên trong tế bào.", "phân giải các phân tử hữu cơ nhằm giải phóng năng lượng.", "vận chuyển có chọn lọc các chất ra, vào qua màng tế bào.", "tích lũy năng lượng hóa học trong các liên kết cao năng."], ans: 2 },
+            { id: 2, q: "Vận chuyển thụ động là hình thức vận chuyển các chất qua màng sinh chất", options: ["ngược chiều gradient nồng độ và không tiêu tốn năng lượng ATP.", "ngược chiều gradient nồng độ và có tiêu tốn năng lượng ATP.", "xuôi chiều gradient nồng độ và không tiêu tốn năng lượng ATP.", "xuôi chiều gradient nồng độ và có tiêu tốn năng lượng ATP."], ans: 2 },
+            { id: 3, q: "Các chất có đặc điểm nào sau đây có thể khuếch tán đơn giản trực tiếp qua lớp kép phospholipid?", options: ["kích thước lớn, mang điện tích, dễ hòa tan trong nước.", "kích thước nhỏ, không phân cực, tan được trong lipid.", "mang điện tích âm, phân cực mạnh, tan trong nước.", "phân cực yếu, kích thước rất lớn, không tan trong lipid."], ans: 1 },
+            { id: 4, q: "Những nhóm chất nào sau đây đi qua màng tế bào bằng hình thức khuếch tán đơn giản?", options: ["các phân tử đường đơn glucose và các loại amino acid.", "các ion khoáng mang điện tích như Na+, K+ và Ca2+.", "các phân tử khí O2, CO2 và các hormone steroid.", "các đại phân tử sinh học như DNA, RNA và protein."], ans: 2 },
+            { id: 5, q: "Khuếch tán tăng cường là sự vận chuyển các chất qua màng sinh chất thông qua", options: ["lớp kép phospholipid của màng tế bào.", "các kênh hoặc protein mang xuyên màng.", "các túi vận chuyển do biến dạng màng.", "các bơm protein tiêu thụ năng lượng ATP."], ans: 1 },
+            { id: 6, q: "Chất nào sau đây được vận chuyển qua màng tế bào nhờ hình thức khuếch tán tăng cường?", options: ["phân tử khí O2 hòa tan.", "phân tử khí CO2 tự do.", "phân tử đường đơn glucose.", "các phân tử hormone steroid."], ans: 2 },
+            { id: 7, q: "Sự khuếch tán của các phân tử nước qua màng bán thấm của tế bào được gọi là", options: ["khuếch tán đơn giản.", "hiện tượng thẩm thấu.", "vận chuyển chủ động.", "quá trình xuất bào."], ans: 1 },
+            { id: 8, q: "Trong cơ chế thẩm thấu, các phân tử nước luôn di chuyển từ nơi có", options: ["nồng độ chất tan cao sang nơi có nồng độ chất tan thấp.", "thế nước thấp sang nơi có thế nước cao hơn bên ngoài.", "nồng độ chất tan thấp sang nơi có nồng độ chất tan cao.", "mật độ phân tử nước ít sang nơi có mật độ nước nhiều."], ans: 2 },
+            { id: 9, q: "Môi trường ưu trương là môi trường có nồng độ chất tan ở bên ngoài", options: ["cao hơn so với nồng độ chất tan ở bên trong tế bào.", "thấp hơn so với nồng độ chất tan ở bên trong tế bào.", "cân bằng với nồng độ chất tan ở bên trong tế bào.", "luôn thay đổi thất thường so với dịch ở trong tế bào."], ans: 0 },
+            { id: 10, q: "Tế bào động vật sẽ bị mất nước và co lại khi được đặt trong môi trường", options: ["dung dịch nhược trương.", "dung dịch đẳng trương.", "dung dịch ưu trương.", "nước cất tinh khiết."], ans: 2 },
+            { id: 11, q: "Môi trường nhược trương là môi trường có đặc điểm nào sau đây?", options: ["nồng độ chất tan bên ngoài cao hơn bên trong tế bào.", "nồng độ chất tan bên ngoài thấp hơn bên trong tế bào.", "nồng độ chất tan bên ngoài bằng bên trong tế bào.", "thế nước ở bên ngoài thấp hơn thế nước trong tế bào."], ans: 1 },
+            { id: 12, q: "Môi trường đẳng trương đối với tế bào có đặc điểm là", options: ["nồng độ chất tan bên ngoài lớn hơn bên trong tế bào.", "nước chỉ di chuyển một chiều từ trong ra ngoài tế bào.", "nồng độ chất tan bên ngoài bằng bên trong tế bào.", "nước chỉ di chuyển một chiều từ ngoài vào trong tế bào."], ans: 2 },
+            { id: 13, q: "Vận chuyển chủ động là hình thức vận chuyển các chất qua màng sinh chất", options: ["xuôi chiều gradient nồng độ và tiêu tốn năng lượng ATP.", "ngược chiều gradient nồng độ và tiêu tốn năng lượng ATP.", "xuôi chiều gradient nồng độ và không tiêu tốn ATP.", "ngược chiều gradient nồng độ và không tiêu tốn ATP."], ans: 1 },
+            { id: 14, q: "Cơ chế vận chuyển chủ động qua màng đòi hỏi phải có sự tham gia của", options: ["các protein vận chuyển đặc hiệu và năng lượng ATP.", "lớp kép phospholipid và sự chênh lệch gradient nồng độ.", "các thụ thể bề mặt màng và sự biến dạng màng sinh chất.", "các hạt ribosome tự do và hệ thống lưới nội chất hạt."], ans: 0 },
+            { id: 15, q: "Hình thức vận chuyển nào sau đây không thuộc nhóm vận chuyển nhờ biến dạng màng tế bào?", options: ["hiện tượng thực bào.", "hiện tượng ẩm bào.", "quá trình xuất bào.", "khuếch tán tăng cường."], ans: 3 },
+            { id: 16, q: "Tế bào lấy các phân tử có kích thước lớn hoặc cả một tế bào vi khuẩn nhờ sự biến dạng của màng được gọi là", options: ["quá trình thực bào.", "quá trình ẩm bào.", "quá trình xuất bào.", "cơ chế thẩm thấu."], ans: 0 },
+            { id: 17, q: "Ẩm bào là hình thức tế bào thực hiện hoạt động nào sau đây?", options: ["đưa các đại phân tử protein ra môi trường bên ngoài.", "lấy các giọt dịch chứa chất tan nhờ biến dạng màng.", "bao lấy các tế bào vi khuẩn có kích thước rất lớn.", "vận chuyển nước thụ động qua các kênh aquaporin."], ans: 1 },
+            { id: 18, q: "Hình thức vận chuyển các đại phân tử từ trong tế bào ra ngoài nhờ sự hòa nhập của túi tiết với màng sinh chất gọi là", options: ["quá trình thực bào.", "quá trình ẩm bào.", "quá trình xuất bào.", "cơ chế thẩm thấu."], ans: 2 },
+            { id: 19, q: "Nhóm các hình thức vận chuyển nào sau đây đều tiêu tốn năng lượng ATP của tế bào?", options: ["khuếch tán đơn giản, khuếch tán tăng cường, thẩm thấu.", "vận chuyển chủ động, thực bào, ẩm bào và xuất bào.", "khuếch tán tăng cường, vận chuyển chủ động, thẩm thấu.", "khuếch tán đơn giản, thực bào, ẩm bào và xuất bào."], ans: 1 },
+            { id: 20, q: "Khi sự chênh lệch nồng độ chất tan giữa hai bên màng tăng lên rất cao, tốc độ khuếch tán tăng cường sẽ", options: ["tăng lên liên tục và không có bất kì giới hạn nào.", "giảm dần về mức bằng không ngay sau vài giây.", "tăng đến ngưỡng tối đa rồi duy trì ổn định.", "dừng lại đột ngột do các kênh protein bị phá hủy."], ans: 2 },
+            { id: 21, q: "Khi đặt tế bào hồng cầu người vào dung dịch nhược trương (nước cất), hiện tượng gì sẽ xảy ra?", options: ["tế bào mất nước nhanh chóng và bị co teo lại.", "nước tràn vào tế bào làm tế bào trương lên và vỡ.", "kích thước tế bào hồng cầu giữ nguyên không đổi.", "tế bào chủ động bơm muối ra ngoài để cân bằng."], ans: 1 },
+            { id: 22, q: "Đặt tế bào thực vật vào dung dịch ưu trương sẽ xảy ra hiện tượng co nguyên sinh vì", options: ["chất tan từ bên ngoài tràn vào làm nén khối tế bào chất.", "nước rút ra ngoài làm khối tế bào chất co tách khỏi thành.", "thành cellulose bên ngoài bị co rút mạnh do mất nước.", "tế bào trương phồng quá mức làm rách màng sinh chất."], ans: 1 },
+            { id: 23, q: "Điểm giống nhau giữa ba hình thức thực bào, ẩm bào và xuất bào là", options: ["đều vận chuyển các chất không tiêu tốn năng lượng ATP.", "đều chuyên vận chuyển các ion khoáng kích thước nhỏ.", "đều làm biến dạng màng sinh chất và tiêu tốn ATP.", "đều diễn ra thông qua các kênh protein xuyên màng."], ans: 2 },
+            { id: 24, q: "Nếu một tế bào bị ức chế hoàn toàn quá trình tổng hợp ATP (ti thể ngừng hoạt động), hoạt động nào sau đây bị dừng lại đầu tiên?", options: ["sự khuếch tán khí O2 từ ngoài vào tế bào.", "sự thẩm thấu của nước qua kênh aquaporin.", "sự khuếch tán glucose xuôi gradient nồng độ.", "hoạt động bơm Na+/K+ vận chuyển chủ động."], ans: 3 },
+            { id: 25, q: "Cho các hiện tượng vận chuyển chất qua màng tế bào sau đây:\n(1) Khuếch tán khí CO2 qua lớp kép phospholipid.\n(2) Hấp thụ glucose ngược chiều nồng độ ở tế bào thận.\n(3) Tế bào bạch cầu bao lấy và tiêu diệt vi khuẩn.\n(4) Nước thẩm thấu đi vào tế bào lông hút của rễ cây.\nNhững hiện tượng nào có sử dụng năng lượng ATP?", options: ["(1) và (4).", "(2) và (3).", "(1) và (2).", "(3) và (4)."], ans: 1 },
+            { id: 26, q: "Tế bào ống thận ở người tái hấp thu toàn bộ đường glucose từ nước tiểu đầu vào máu dù nồng độ glucose trong máu cao hơn. Cơ chế vận chuyển nào đã được sử dụng?", options: ["khuếch tán đơn giản qua lớp lipid.", "khuếch tán tăng cường qua kênh.", "vận chuyển chủ động tốn ATP.", "ẩm bào nhờ biến dạng màng."], ans: 2 },
+            { id: 27, q: "Một nhà khoa học xử lý tế bào bằng chất độc ức chế hoàn toàn sự tổng hợp ATP. Hoạt động nào sau đây trên màng tế bào vẫn diễn ra bình thường?", options: ["hoạt động của bơm Na+-K+ trên màng.", "quá trình bạch cầu thực bào vi sinh vật.", "sự khuếch tán khí O2 qua phospholipid.", "quá trình xuất bào các enzyme tiêu hóa."], ans: 2 },
+            { id: 28, q: "Dịch bào trong tế bào lông hút của rễ cây có nồng độ ion K+ cao hơn dung dịch đất gấp 10 lần. Để tiếp tục hút ion K+ từ đất vào rễ, tế bào lông hút phải", options: ["sử dụng cơ chế thẩm thấu tự nhiên.", "sử dụng vận chuyển chủ động tốn ATP.", "chờ nồng độ ion K+ trong đất tăng lên.", "dùng hình thức thực bào lấy ion K+."], ans: 1 },
+            { id: 29, q: "Khi tế bào bạch cầu phát hiện vi khuẩn xâm nhập vào cơ thể, bạch cầu sử dụng phương thức nào để thu nhận và tiêu diệt vi khuẩn đó?", options: ["vận chuyển chủ động qua các bơm protein màng.", "thực bào nhờ sự biến dạng của màng sinh chất.", "khuếch tán tăng cường qua các kênh aquaporin.", "xuất bào các chất độc ra môi trường xung quanh."], ans: 1 },
+            { id: 30, q: "Tế bào tuyến tụy tiết các enzyme tiêu hóa (là các phân tử protein có kích thước lớn) ra ngoài ống dẫn tụy bằng hình thức nào?", options: ["vận chuyển chủ động.", "khuếch tán đơn giản.", "quá trình xuất bào.", "cơ chế thẩm thấu."], ans: 2 },
+            { id: 31, q: "Chất X di chuyển từ môi trường ngoài có nồng độ 0,1% vào bên trong tế bào có nồng độ 0,5% thông qua protein màng. Chất X được vận chuyển theo cơ chế nào?", options: ["vận chuyển chủ động.", "khuếch tán đơn giản.", "khuếch tán tăng cường.", "cơ chế thẩm thấu."], ans: 0 },
+            { id: 32, q: "Khi muối dưa cải, người ta thường ngâm rau vào dung dịch nước muối 3–5%, sau một thời gian cọng dưa bị xẹp và dai lại. Hiện tượng này được giải thích theo cơ chế nào?", options: ["tế bào rau ngấm nhiều muối nên trương phồng lên.", "nước muối ưu trương làm tế bào rau bị mất nước.", "vi khuẩn thực bào làm cọng dưa bị biến dạng mạnh.", "nước muối nhược trương hút hết nước khỏi cọng dưa."], ans: 1 },
+            { id: 33, q: "Tại sao khi bón phân hóa học (đạm, kali) quá liều lượng khuyến cáo thì cây trồng dễ bị héo và chết?", options: ["phân bón ngấm vào mạch gỗ gây tắc nghẽn dòng vận chuyển.", "dung dịch đất trở nên ưu trương làm tế bào rễ mất nước.", "phân bón làm nhiệt độ đất tăng cao gây thối hỏng bộ rễ.", "tế bào lông hút hấp thụ quá nhiều nước gây vỡ tế bào rễ."], ans: 1 },
+            { id: 34, q: "Rau sống bị héo do mất nước khi ngâm vào nước sạch một thời gian sẽ tươi trở lại. Nguyên nhân của hiện tượng này là vì", options: ["nước sạch nhược trương nên thẩm thấu vào làm tế bào trương lên.", "nước sạch chứa nhiều khoáng chất giúp tế bào tái tạo màng mới.", "tế bào lá rau sử dụng cơ chế thực bào để lấy lại lượng nước mất.", "nước sạch làm biến tính các protein màng giúp cọng rau cứng hơn."], ans: 0 }
+        ];
+
+        // Ngân hàng 4 câu Phần II (Đúng/Sai) kèm SVG minh họa trực quan chuẩn xác theo đề gốc
+        const part2Bank = [
+            {
+                id: 35,
+                q: "Hình bên mô tả quá trình vận chuyển các chất qua màng sinh chất. Phân tích hình và cho biết các nhận định sau đây là đúng hay sai?",
+                svg: `<svg viewBox="0 0 420 260" class="w-full max-w-md mx-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
+                        <!-- Phospholipid bilayer -->
+                        <g fill="#94a3b8" stroke="#475569" stroke-width="1">
+                            <circle cx="190" cy="20" r="8"/><circle cx="215" cy="20" r="8"/>
+                            <circle cx="190" cy="38" r="8"/><circle cx="215" cy="38" r="8"/>
+                            <circle cx="190" cy="56" r="8"/><circle cx="215" cy="56" r="8"/>
+                            <circle cx="190" cy="74" r="8"/><circle cx="215" cy="74" r="8"/>
+                            <circle cx="190" cy="92" r="8"/><circle cx="215" cy="92" r="8"/>
+                            <circle cx="190" cy="185" r="8"/><circle cx="215" cy="185" r="8"/>
+                            <circle cx="190" cy="203" r="8"/><circle cx="215" cy="203" r="8"/>
+                            <circle cx="190" cy="221" r="8"/><circle cx="215" cy="221" r="8"/>
+                        </g>
+                        <!-- Channel Protein [2] -->
+                        <rect x="165" y="110" width="75" height="58" rx="12" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2"/>
+                        <line x1="165" y1="139" x2="240" y2="139" stroke="#ddd6fe" stroke-width="6"/>
+                        <!-- Substance [A] -->
+                        <text x="15" y="65" font-weight="bold" font-size="18" fill="#1e293b">[A]</text>
+                        <circle cx="75" cy="45" r="6" fill="#f97316"/><circle cx="95" cy="55" r="6" fill="#f97316"/>
+                        <circle cx="70" cy="68" r="6" fill="#f97316"/><circle cx="90" cy="78" r="6" fill="#f97316"/>
+                        <circle cx="115" cy="60" r="6" fill="#f97316"/><circle cx="110" cy="82" r="6" fill="#f97316"/>
+                        <line x1="125" y1="65" x2="275" y2="65" stroke="#ea580c" stroke-width="3" marker-end="url(#arrow1)"/>
+                        <circle cx="295" cy="58" r="6" fill="#f97316"/><circle cx="285" cy="80" r="6" fill="#f97316"/>
+                        <!-- Substance [B] -->
+                        <text x="15" y="145" font-weight="bold" font-size="18" fill="#1e293b">[B]</text>
+                        <ellipse cx="75" cy="125" rx="8" ry="5" fill="#dc2626"/><ellipse cx="98" cy="135" rx="8" ry="5" fill="#dc2626"/>
+                        <ellipse cx="72" cy="150" rx="8" ry="5" fill="#dc2626"/><ellipse cx="95" cy="160" rx="8" ry="5" fill="#dc2626"/>
+                        <ellipse cx="122" cy="142" rx="8" ry="5" fill="#dc2626"/>
+                        <line x1="135" y1="139" x2="285" y2="139" stroke="#ea580c" stroke-width="3" marker-end="url(#arrow1)"/>
+                        <ellipse cx="315" cy="132" rx="8" ry="5" fill="#dc2626"/><ellipse cx="335" cy="150" rx="8" ry="5" fill="#dc2626"/>
+                        <!-- Labels [1] & [2] -->
+                        <line x1="225" y1="55" x2="320" y2="28" stroke="#0f172a" stroke-width="2"/>
+                        <text x="328" y="34" font-weight="bold" font-size="18" fill="#0f172a">[1]</text>
+                        <line x1="230" y1="160" x2="310" y2="205" stroke="#0f172a" stroke-width="2"/>
+                        <text x="318" y="212" font-weight="bold" font-size="18" fill="#0f172a">[2]</text>
+                        <text x="30" y="245" font-weight="bold" font-size="14" fill="#334155">Ngoài màng</text>
+                        <text x="255" y="245" font-weight="bold" font-size="14" fill="#334155">Trong màng</text>
+                        <defs><marker id="arrow1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ea580c"/></marker></defs>
+                      </svg>`,
+                subs: [
+                    { label: "a", text: "Cấu trúc [1] là lớp kép phospholipid, cấu trúc [2] là kênh protein xuyên màng.", ans: true },
+                    { label: "b", text: "Cả hai quá trình vận chuyển chất [A] và chất [B] đều diễn ra theo chiều gradient nồng độ và không tiêu tốn năng lượng ATP.", ans: true },
+                    { label: "c", text: "Các phân tử như O2, CO2, glycerol và các vitamin tan trong dầu (A, D, E, K) thường được vận chuyển qua màng theo con đường [A].", ans: true },
+                    { label: "d", text: "Tốc độ vận chuyển chất [B] luôn tỉ lệ thuận với sự chênh lệch nồng độ chất [B] ở hai bên màng và không bao giờ đạt trạng thái bão hòa.", ans: false }
+                ]
+            },
+            {
+                id: 36,
+                q: "Khi đặt 3 tế bào thực vật của cùng một mô vào trong 3 môi trường 1, 2 và 3 người ta quan sát thấy các hiện tượng như hình bên, trong đó mũi tên mô tả hướng di chuyển của các phân tử nước tự do. Phân tích hình và cho biết mỗi phát biểu dưới đây là đúng hay sai về thí nghiệm này?",
+                svg: `<svg viewBox="0 0 480 180" class="w-full max-w-lg mx-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
+                        <!-- Cell (1): Plasmolysis (Co nguyên sinh) -->
+                        <g transform="translate(20, 15)">
+                            <rect x="25" y="10" width="90" height="110" rx="8" fill="none" stroke="#0f172a" stroke-width="4"/>
+                            <path d="M55,35 Q70,50 85,35 Q75,65 90,95 Q70,80 50,95 Q65,65 55,35 Z" fill="#fef08a" stroke="#16a34a" stroke-width="2"/>
+                            <ellipse cx="70" cy="65" rx="10" ry="18" fill="#38bdf8"/>
+                            <path d="M60,55 L15,45" stroke="#22c55e" stroke-width="3" marker-end="url(#arrowG)"/>
+                            <path d="M60,80 L15,90" stroke="#22c55e" stroke-width="3" marker-end="url(#arrowG)"/>
+                            <text x="0" y="72" font-size="11" font-weight="bold">H2O</text>
+                            <text x="62" y="145" font-size="14" font-weight="bold">(1)</text>
+                        </g>
+                        <!-- Cell (2): Isotonic (Đẳng trương) -->
+                        <g transform="translate(170, 15)">
+                            <rect x="25" y="10" width="90" height="110" rx="8" fill="#fef08a" stroke="#0f172a" stroke-width="4"/>
+                            <ellipse cx="75" cy="65" rx="22" ry="32" fill="#38bdf8"/>
+                            <path d="M15,45 L65,55" stroke="#eab308" stroke-width="3" marker-end="url(#arrowY)"/>
+                            <path d="M65,80 L15,90" stroke="#22c55e" stroke-width="3" marker-end="url(#arrowG)"/>
+                            <text x="0" y="72" font-size="11" font-weight="bold">H2O</text>
+                            <text x="62" y="145" font-size="14" font-weight="bold">(2)</text>
+                        </g>
+                        <!-- Cell (3): Turgid (Trương nước) -->
+                        <g transform="translate(320, 15)">
+                            <rect x="25" y="10" width="90" height="110" rx="14" fill="#fef08a" stroke="#0f172a" stroke-width="4"/>
+                            <ellipse cx="73" cy="65" rx="30" ry="42" fill="#38bdf8"/>
+                            <path d="M15,45 L65,55" stroke="#eab308" stroke-width="3" marker-end="url(#arrowY)"/>
+                            <path d="M15,85 L65,78" stroke="#eab308" stroke-width="3" marker-end="url(#arrowY)"/>
+                            <text x="0" y="72" font-size="11" font-weight="bold">H2O</text>
+                            <text x="62" y="145" font-size="14" font-weight="bold">(3)</text>
+                        </g>
+                        <defs>
+                            <marker id="arrowG" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#22c55e"/></marker>
+                            <marker id="arrowY" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#eab308"/></marker>
+                        </defs>
+                      </svg>`,
+                subs: [
+                    { label: "a", text: "Nồng độ chất tan của 3 môi trường giảm dần theo thứ tự: môi trường (1) > môi trường (2) > môi trường (3).", ans: true },
+                    { label: "b", text: "Tế bào đặt trong môi trường (1) đang xảy ra hiện tượng co nguyên sinh do nước thẩm thấu từ trong tế bào ra ngoài.", ans: true },
+                    { label: "c", text: "Nếu tiếp tục để tế bào trong môi trường (3) một thời gian dài thì tế bào sẽ trương lên và bị vỡ ra.", ans: false },
+                    { label: "d", text: "Nếu chuyển tế bào ở hình (1) sang đặt trong môi trường (3) thì tế bào có thể xảy ra hiện tượng phản co nguyên sinh.", ans: true }
+                ]
+            },
+            {
+                id: 37,
+                q: "Đồ thị bên biểu thị tương quan giữa nồng độ chất S1 và S2 bên ngoài tế bào với tốc độ vận chuyển các chất đó vào bên trong tế bào. Theo lí thuyết, các kết luận sau đây là đúng hay sai?",
+                svg: `<svg viewBox="0 0 420 220" class="w-full max-w-md mx-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
+                        <!-- Axes -->
+                        <line x1="55" y1="180" x2="380" y2="180" stroke="#0f172a" stroke-width="2.5" marker-end="url(#axisArrow)"/>
+                        <line x1="55" y1="180" x2="55" y2="20" stroke="#0f172a" stroke-width="2.5" marker-end="url(#axisArrow)"/>
+                        <!-- Curve S2 (Facilitated diffusion - saturates) -->
+                        <path d="M 65,165 Q 115,50 180,45 L 285,45" fill="none" stroke="#0f172a" stroke-width="3"/>
+                        <!-- Line S1 (Simple diffusion - linear) -->
+                        <line x1="65" y1="172" x2="235" y2="62" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="6,5"/>
+                        <!-- Legend -->
+                        <line x1="295" y1="45" x2="335" y2="45" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="6,5"/>
+                        <text x="342" y="50" font-size="13" font-weight="bold">Chất S1</text>
+                        <line x1="295" y1="70" x2="335" y2="70" stroke="#0f172a" stroke-width="3"/>
+                        <text x="342" y="75" font-size="13" font-weight="bold">Chất S2</text>
+                        <!-- Axis Labels -->
+                        <text x="80" y="205" font-size="12" font-weight="bold" fill="#1e293b">Nồng độ chất được vận chuyển bên ngoài tế bào</text>
+                        <text x="20" y="170" font-size="12" font-weight="bold" fill="#1e293b" transform="rotate(-90 20,170)">Tốc độ vận chuyển qua màng</text>
+                        <defs><marker id="axisArrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L0,7 L7,3.5 z" fill="#0f172a"/></marker></defs>
+                      </svg>`,
+                subs: [
+                    { label: "a", text: "Chất S1 được vận chuyển qua màng tế bào theo phương thức khuếch tán đơn giản qua lớp kép phospholipid.", ans: true },
+                    { label: "b", text: "Tốc độ vận chuyển chất S2 đạt giá trị bão hòa ở nồng độ cao là do số lượng kênh protein vận chuyển trên màng tế bào có hạn.", ans: true },
+                    { label: "c", text: "Chất S1 có thể là phân tử glucose hoặc các ion khoáng như Na+, K+.", ans: false },
+                    { label: "d", text: "Nếu tế bào bị xử lí chất ức chế hô hấp tế bào làm cạn kiệt ATP thì tốc độ vận chuyển của chất S1 không bị ảnh hưởng trực tiếp.", ans: true }
+                ]
+            },
+            {
+                id: 38,
+                q: "Hình bên mô tả quá trình vận chuyển các chất qua màng sinh chất. Phân tích hình, cho biết mỗi nhận định dưới đây là đúng hay sai?",
+                svg: `<svg viewBox="0 0 420 250" class="w-full max-w-md mx-auto bg-slate-50 rounded-xl border border-slate-200 p-2">
+                        <!-- Plasma membrane with endocytosis & exocytosis -->
+                        <path d="M 10,70 L 110,70 Q 140,95 170,70 L 285,70 Q 285,115 315,115 Q 345,115 345,70 L 410,70" fill="none" stroke="#1e3a8a" stroke-width="5"/>
+                        <!-- Food particle [1] -->
+                        <circle cx="315" cy="25" r="10" fill="#16a34a"/><circle cx="322" cy="36" r="11" fill="#16a34a"/>
+                        <text x="275" y="30" font-weight="bold" font-size="16">[1]</text>
+                        <!-- Engulfing [2] -->
+                        <circle cx="315" cy="85" r="9" fill="#16a34a"/><circle cx="321" cy="95" r="10" fill="#16a34a"/>
+                        <text x="355" y="60" font-weight="bold" font-size="16">[2]</text>
+                        <!-- Phagosome + Lysosome [3] -->
+                        <ellipse cx="220" cy="195" rx="35" ry="26" fill="#fce7f3" stroke="#db2777" stroke-width="3"/>
+                        <circle cx="225" cy="185" r="9" fill="#16a34a"/><circle cx="210" cy="200" r="4" fill="#dc2626"/><circle cx="235" cy="205" r="4" fill="#dc2626"/>
+                        <line x1="230" y1="195" x2="285" y2="195" stroke="#0f172a" stroke-width="2"/>
+                        <text x="292" y="201" font-weight="bold" font-size="16">[3]</text>
+                        <!-- Residual body [4] -->
+                        <circle cx="105" cy="145" r="28" fill="#fce7f3" stroke="#db2777" stroke-width="3"/>
+                        <circle cx="95" cy="140" r="3" fill="none" stroke="#0284c7" stroke-width="2"/>
+                        <circle cx="112" cy="150" r="3" fill="none" stroke="#0284c7" stroke-width="2"/>
+                        <line x1="112" y1="145" x2="170" y2="145" stroke="#0f172a" stroke-width="2"/>
+                        <text x="176" y="151" font-weight="bold" font-size="16">[4]</text>
+                        <!-- Exocytosis [5] -->
+                        <circle cx="135" cy="40" r="3" fill="none" stroke="#0284c7" stroke-width="2"/>
+                        <circle cx="150" cy="52" r="3" fill="none" stroke="#0284c7" stroke-width="2"/>
+                        <text x="80" y="102" font-weight="bold" font-size="16">[5]</text>
+                      </svg>`,
+                subs: [
+                    { label: "a", text: "Cả hai giai đoạn [2] và [5] đều diễn ra theo nguyên lí khuếch tán thụ động nên không tiêu tốn năng lượng ATP của tế bào.", ans: false },
+                    { label: "b", text: "Hình trên mô tả cơ chế nhập bào [2] và xuất bào [5] nhằm vận chuyển các chất có kích thước lớn qua màng sinh chất.", ans: true },
+                    { label: "c", text: "Giai đoạn [3] có sự tham gia của bào quan lysosome chứa các enzyme thủy phân giúp phân giải vật chất [1].", ans: true },
+                    { label: "d", text: "Quá trình [2] thường gặp ở các tế bào bạch cầu của người khi tiêu diệt vi khuẩn xâm nhập vào cơ thể.", ans: true }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 2. BIẾN TRẠNG THÁI & ÂM THANH TONE.JS
+        // ==========================================
+        let soundEnabled = true;
+        let examActive = false;
+        let studentName = "";
+        let studentClass = "";
+        let startTime = null;
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+        let tabLeaveCount = 0;
+
+        let shuffledPart1 = [];
+        let shuffledPart2 = [];
+        let userAnswersPart1 = {}; // { qId: chosenShuffledIndex }
+        let userAnswersPart2 = {}; // { qId: { subLabel: true/false } }
+
+        const STORAGE_KEY = "sinh10_bai10_scores_v1";
+        const DEFAULT_GSHEET_WEBHOOK = "https://script.google.com/macros/s/AKfycbyfvvuhXL3TJW-FjzY398S_cx9-o365BNxSrqTEvsV1deRImPBF8XAEiN9sRu4yJH07dw/exec";
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n");
+                } else if (type === 'warn') {
+                    synth.triggerAttackRelease("A3", "8n");
+                } else if (type === 'fanfare') {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.12);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.24);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.36);
+                }
+            } catch (e) {
+                console.warn("Audio skipped:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-text').textContent = soundEnabled ? 'Âm thanh: BẬT' : 'Âm thanh: TẮT';
+            if (soundEnabled) playTone('click');
+        }
+
+        // ==========================================
+        // 3. CHỐNG GIAN LẬN (CHỐNG COPY & THOÁT TAB)
+        // ==========================================
+        document.addEventListener('contextmenu', e => {
+            if (examActive) e.preventDefault();
+        });
+        document.addEventListener('copy', e => {
+            if (examActive) {
+                e.preventDefault();
+                showModal("⚠️ Cảnh Báo Chống Gian Lận", "Chức năng sao chép nội dung đề thi đã bị vô hiệu hóa trong suốt thời gian làm bài!", "🛡️");
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (examActive && (e.ctrlKey || e.metaKey) && ['c', 'u', 's', 'p', 'a'].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+            }
+        });
+
+        // Theo dõi rời tab / thu nhỏ cửa sổ
+        document.addEventListener('visibilitychange', () => {
+            if (examActive && document.hidden) {
+                handleTabViolation();
+            }
+        });
+        window.addEventListener('blur', () => {
+            if (examActive) {
+                // Tránh đếm trùng nếu visibilitychange cũng kích hoạt cùng lúc
+                if (!document.hidden) {
+                    handleTabViolation();
+                }
+            }
+        });
+
+        let lastViolationTime = 0;
+        function handleTabViolation() {
+            const now = Date.now();
+            if (now - lastViolationTime < 1500) return; // chống đếm kép trong 1.5s
+            lastViolationTime = now;
+
+            tabLeaveCount++;
+            document.getElementById('tab-leave-count').textContent = tabLeaveCount;
+            playTone('warn');
+            showModal(
+                "🚨 CẢNH BÁO RỜI KHỎI MÀN HÌNH THI!",
+                `Hệ thống phát hiện em vừa rời khỏi trang làm bài (Lần thứ ${tabLeaveCount}). Số lần thoát tab sẽ được ghi trực tiếp vào phiếu điểm gửi giáo viên!`,
+                "🚨"
+            );
+        }
+
+        // ==========================================
+        // 4. THUẬT TOÁN XÁO TRỘN ĐỀ & ĐÁP ÁN
+        // ==========================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function prepareShuffledExam() {
+            // Xáo trộn câu hỏi Phần I và xáo trộn 4 đáp án A, B, C, D của từng câu
+            shuffledPart1 = shuffleArray(part1Bank).map(item => {
+                const indexedOptions = item.options.map((text, idx) => ({
+                    text,
+                    isCorrect: idx === item.ans
+                }));
+                const mixedOptions = shuffleArray(indexedOptions);
+                return {
+                    ...item,
+                    mixedOptions
+                };
+            });
+
+            // Xáo trộn câu hỏi Phần II (giữ thứ tự ý a, b, c, d chuẩn SGK)
+            shuffledPart2 = shuffleArray(part2Bank);
+        }
+
+        // ==========================================
+        // 5. LUỒNG ĐIỀU KHIỂN LÀM BÀI THI
+        // ==========================================
+        function startExam() {
+            const nameVal = document.getElementById('input-name').value.trim();
+            const classVal = document.getElementById('input-class').value.trim();
+
+            if (!nameVal || !classVal) {
+                showModal("Thiếu Thông Tin", "Em vui lòng nhập đầy đủ cả Họ và tên và Lớp học trước khi bắt đầu làm bài nhé!", "📝");
+                return;
+            }
+
+            studentName = nameVal;
+            studentClass = classVal;
+            userAnswersPart1 = {};
+            userAnswersPart2 = {};
+            tabLeaveCount = 0;
+            elapsedSeconds = 0;
+            examActive = true;
+
+            prepareShuffledExam();
+            renderQuestions();
+
+            // Cập nhật giao diện
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('exam-status-bar').classList.remove('hidden');
+
+            document.getElementById('display-student-name').textContent = studentName;
+            document.getElementById('display-student-class').textContent = studentClass;
+            document.getElementById('tab-leave-count').textContent = "0";
+            updateProgress();
+
+            playTone('click');
+            startTimer();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById('timer-display').textContent = formatDuration(elapsedSeconds);
+            }, 1000);
+        }
+
+        function formatDuration(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function renderQuestions() {
+            const p1Container = document.getElementById('part1-questions');
+            const letters = ['A', 'B', 'C', 'D'];
+            p1Container.innerHTML = shuffledPart1.map((qItem, index) => {
+                const formattedQ = qItem.q.replace(/\n/g, '<br>');
+                return `
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 transition" id="q1-card-${qItem.id}">
+                        <div class="font-bold text-slate-900 text-base sm:text-lg mb-3 leading-relaxed">
+                            <span class="inline-block bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-lg mr-1.5 text-sm font-extrabold">Câu ${index + 1}</span>
+                            ${formattedQ}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${qItem.mixedOptions.map((opt, optIdx) => `
+                                <label onclick="selectPart1(${qItem.id}, ${optIdx})" id="p1-opt-${qItem.id}-${optIdx}"
+                                    class="cursor-pointer flex items-start gap-3 p-3.5 rounded-xl bg-white border-2 border-slate-200 hover:border-blue-400 transition">
+                                    <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center shrink-0 text-sm opt-badge">
+                                        ${letters[optIdx]}
+                                    </span>
+                                    <span class="text-slate-700 font-medium text-sm sm:text-base pt-0.5">${opt.text}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const p2Container = document.getElementById('part2-questions');
+            p2Container.innerHTML = shuffledPart2.map((qItem, index) => `
+                <div class="p-5 sm:p-6 rounded-2xl bg-slate-50 border border-slate-200" id="q2-card-${qItem.id}">
+                    <div class="font-bold text-slate-900 text-base sm:text-lg mb-4 leading-relaxed">
+                        <span class="inline-block bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-lg mr-1.5 text-sm font-extrabold">Câu ${index + 1} (Phần II)</span>
+                        ${qItem.q}
+                    </div>
+                    <div class="mb-5">${qItem.svg}</div>
+                    <div class="space-y-3">
+                        ${qItem.subs.map(sub => `
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-slate-200">
+                                <div class="text-sm sm:text-base text-slate-800 font-medium">
+                                    <strong class="text-emerald-700">${sub.label})</strong> ${sub.text}
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" onclick="selectPart2(${qItem.id}, '${sub.label}', true)" id="p2-btn-${qItem.id}-${sub.label}-true"
+                                        class="px-4 py-2 rounded-xl border-2 border-slate-200 font-bold text-sm text-slate-600 hover:border-emerald-500 transition">
+                                        Đúng
+                                    </button>
+                                    <button type="button" onclick="selectPart2(${qItem.id}, '${sub.label}', false)" id="p2-btn-${qItem.id}-${sub.label}-false"
+                                        class="px-4 py-2 rounded-xl border-2 border-slate-200 font-bold text-sm text-slate-600 hover:border-rose-500 transition">
+                                        Sai
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectPart1(qId, optIdx) {
+            if (!examActive) return;
+            playTone('click');
+            userAnswersPart1[qId] = optIdx;
+
+            for (let i = 0; i < 4; i++) {
+                const el = document.getElementById(`p1-opt-${qId}-${i}`);
+                const badge = el.querySelector('.opt-badge');
+                if (i === optIdx) {
+                    el.classList.remove('border-slate-200', 'bg-white');
+                    el.classList.add('border-blue-600', 'bg-blue-50/70');
+                    badge.classList.remove('bg-slate-100', 'text-slate-700');
+                    badge.classList.add('bg-blue-600', 'text-white');
+                } else {
+                    el.classList.add('border-slate-200', 'bg-white');
+                    el.classList.remove('border-blue-600', 'bg-blue-50/70');
+                    badge.classList.add('bg-slate-100', 'text-slate-700');
+                    badge.classList.remove('bg-blue-600', 'text-white');
+                }
+            }
+            updateProgress();
+        }
+
+        function selectPart2(qId, subLabel, val) {
+            if (!examActive) return;
+            playTone('click');
+            if (!userAnswersPart2[qId]) userAnswersPart2[qId] = {};
+            userAnswersPart2[qId][subLabel] = val;
+
+            const btnTrue = document.getElementById(`p2-btn-${qId}-${subLabel}-true`);
+            const btnFalse = document.getElementById(`p2-btn-${qId}-${subLabel}-false`);
+
+            if (val === true) {
+                btnTrue.className = "px-4 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white font-bold text-sm shadow transition";
+                btnFalse.className = "px-4 py-2 rounded-xl border-2 border-slate-200 font-bold text-sm text-slate-600 hover:border-rose-500 transition";
+            } else {
+                btnFalse.className = "px-4 py-2 rounded-xl border-2 border-rose-600 bg-rose-600 text-white font-bold text-sm shadow transition";
+                btnTrue.className = "px-4 py-2 rounded-xl border-2 border-slate-200 font-bold text-sm text-slate-600 hover:border-emerald-500 transition";
+            }
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const p1Done = Object.keys(userAnswersPart1).length;
+            let p2Done = 0;
+            shuffledPart2.forEach(q => {
+                if (userAnswersPart2[q.id] && Object.keys(userAnswersPart2[q.id]).length === 4) {
+                    p2Done++;
+                }
+            });
+            const totalDone = p1Done + p2Done;
+            document.getElementById('progress-text').textContent = `${totalDone} / 38 câu`;
+
+            // MC động viên theo tiến độ
+            const mcMsg = document.getElementById('mc-live-message');
+            if (totalDone === 0) {
+                mcMsg.textContent = `Chào ${studentName}! Hãy đọc kỹ từng câu hỏi về cơ chế vận chuyển qua màng nhé!`;
+            } else if (totalDone < 15) {
+                mcMsg.textContent = `Khởi đầu rất tốt ${studentName} ơi! Em đã hoàn thành ${totalDone}/38 câu rồi!`;
+            } else if (totalDone < 30) {
+                mcMsg.textContent = `Tuyệt vời! Đã đi được hơn nửa chặng đường (${totalDone}/38 câu). Cố lên nào!`;
+            } else if (totalDone < 38) {
+                mcMsg.textContent = `Sắp về đích rồi! Chỉ còn ${38 - totalDone} câu nữa thôi, kiểm tra kỹ các ý Đúng/Sai nhé!`;
+            } else {
+                mcMsg.textContent = `Xuất sắc! Em đã trả lời đủ 38/38 câu. Hãy rà soát lại và bấm Nộp Bài nhé!`;
+            }
+        }
+
+        function confirmSubmitExam() {
+            const p1Done = Object.keys(userAnswersPart1).length;
+            let p2SubDone = 0;
+            Object.values(userAnswersPart2).forEach(obj => p2SubDone += Object.keys(obj).length);
+
+            const unansweredP1 = 34 - p1Done;
+            const unansweredP2 = 16 - p2SubDone;
+
+            let msg = "Em có chắc chắn muốn nộp bài và kết thúc lượt thi ngay bây giờ không?";
+            if (unansweredP1 > 0 || unansweredP2 > 0) {
+                msg = `Em vẫn còn ${unansweredP1} câu Phần I và ${unansweredP2} ý Phần II chưa chọn đáp án. Em vẫn muốn nộp bài chứ?`;
+            }
+
+            showModal("Xác Nhận Nộp Bài", msg, "📨", true, () => {
+                closeModal();
+                gradeAndFinishExam();
+            });
+        }
+
+        // ==========================================
+        // 6. CHẤM ĐIỂM, LƯU TRỮ & ĐỘNG VIÊN LỚN
+        // ==========================================
+        function gradeAndFinishExam() {
+            examActive = false;
+            clearInterval(timerInterval);
+            playTone('fanfare');
+
+            // Chấm Phần I: 34 câu = 6.0 điểm (mỗi câu ~ 0.1765 điểm)
+            let p1CorrectCount = 0;
+            shuffledPart1.forEach(q => {
+                const chosenIdx = userAnswersPart1[q.id];
+                if (chosenIdx !== undefined && q.mixedOptions[chosenIdx].isCorrect) {
+                    p1CorrectCount++;
+                }
+            });
+            const scorePart1 = Number(((p1CorrectCount / 34) * 6).toFixed(2));
+
+            // Chấm Phần II: 4 câu = 4.0 điểm (mỗi câu 1.0 điểm: đúng 1 ý = 0.1đ, 2 ý = 0.25đ, 3 ý = 0.5đ, 4 ý = 1.0đ theo chuẩn BGD)
+            let scorePart2 = 0;
+            shuffledPart2.forEach(q => {
+                const ansObj = userAnswersPart2[q.id] || {};
+                let correctSubs = 0;
+                q.subs.forEach(sub => {
+                    if (ansObj[sub.label] === sub.ans) {
+                        correctSubs++;
+                    }
+                });
+                if (correctSubs === 1) scorePart2 += 0.1;
+                else if (correctSubs === 2) scorePart2 += 0.25;
+                else if (correctSubs === 3) scorePart2 += 0.5;
+                else if (correctSubs === 4) scorePart2 += 1.0;
+            });
+            scorePart2 = Number(scorePart2.toFixed(2));
+            const totalScore = Number((scorePart1 + scorePart2).toFixed(2));
+
+            const submitTimestamp = new Date().toLocaleString('vi-VN');
+            const durationStr = formatDuration(elapsedSeconds);
+
+            // Lưu vào localStorage
+            const record = {
+                timestamp: submitTimestamp,
+                name: studentName,
+                className: studentClass,
+                totalScore: totalScore,
+                part1Score: scorePart1,
+                part2Score: scorePart2,
+                duration: durationStr,
+                tabLeaves: tabLeaveCount
+            };
+            saveScoreRecord(record);
+
+            // Tự động gửi điểm về Google Sheet của giáo viên ngay khi nộp bài
+            autoSendToGoogleSheet(record);
+
+            // Hiển thị màn hình kết quả sặc sỡ, cỡ chữ lớn
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('exam-status-bar').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('res-total-score').textContent = `${totalScore} / 10`;
+            document.getElementById('res-part1-score').textContent = `${scorePart1} đ (${p1CorrectCount}/34)`;
+            document.getElementById('res-part2-score').textContent = `${scorePart2} đ`;
+            document.getElementById('res-time-tab').textContent = `${durationStr} | ${tabLeaveCount} lần`;
+
+            // Tùy biến lời khen, màu nền banner & huy hiệu theo mức điểm
+            const banner = document.getElementById('celebration-banner');
+            const titleEl = document.getElementById('result-title');
+            const encEl = document.getElementById('result-encouragement');
+            const trophyEl = document.getElementById('result-trophy');
+            const badgesEl = document.getElementById('achievement-badges');
+
+            if (totalScore >= 8.5) {
+                banner.className = "celebrate-card rounded-3xl p-6 sm:p-10 text-center text-white shadow-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 border-4 border-yellow-200";
+                trophyEl.textContent = "👑🏆🌟🎉";
+                titleEl.textContent = `QUÁ XUẤT SẮC, ${studentName.toUpperCase()}!`;
+                encEl.textContent = `Đạt ${totalScore} điểm! Em thực sự là một "Chuyên Gia Màng Tế Bào" xuất chúng! Tiếp tục phát huy phong độ đỉnh cao này nhé!`;
+            } else if (totalScore >= 6.5) {
+                banner.className = "celebrate-card rounded-3xl p-6 sm:p-10 text-center text-white shadow-2xl bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 border-4 border-emerald-200";
+                trophyEl.textContent = "🥇🎯✨👏";
+                titleEl.textContent = `CHÚC MỪNG ${studentName.toUpperCase()}!`;
+                encEl.textContent = `Thành tích ${totalScore} điểm rất đáng khen ngợi! Em đã nắm vững kiến thức trọng tâm Bài 10. Chỉ cần bứt phá thêm chút nữa là chạm đỉnh 10 điểm!`;
+            } else {
+                banner.className = "celebrate-card rounded-3xl p-6 sm:p-10 text-center text-white shadow-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 border-4 border-sky-200";
+                trophyEl.textContent = "💪🌱🔥🚀";
+                titleEl.textContent = `CỐ GẮNG LÊN NHÉ, ${studentName.toUpperCase()}!`;
+                encEl.textContent = `Em đạt ${totalScore} điểm. Đừng nản lòng nhé! Hãy xem kỹ phần giải thích bên dưới để hiểu rõ cơ chế vận chuyển thụ động, chủ động và làm lại lượt mới để chinh phục điểm cao!`;
+            }
+
+            // Huy hiệu thành tích nổi bật
+            let badgesHTML = "";
+            if (tabLeaveCount === 0) {
+                badgesHTML += `<span class="px-4 py-2 rounded-full bg-emerald-400/30 border border-emerald-200 text-white font-extrabold text-sm sm:text-base">🛡️ Chiến Binh Trung Thực (0 lần thoát tab)</span>`;
+            }
+            if (p1CorrectCount >= 30) {
+                badgesHTML += `<span class="px-4 py-2 rounded-full bg-amber-400/30 border border-amber-200 text-white font-extrabold text-sm sm:text-base">⚡ Bậc Thầy Trắc Nghiệm</span>`;
+            }
+            if (scorePart2 >= 3.0) {
+                badgesHTML += `<span class="px-4 py-2 rounded-full bg-pink-400/30 border border-pink-200 text-white font-extrabold text-sm sm:text-base">🧠 Tư Duy Phân Tích Hình Đỉnh Cao</span>`;
+            }
+            if (elapsedSeconds <= 600 && totalScore >= 7.0) {
+                badgesHTML += `<span class="px-4 py-2 rounded-full bg-sky-400/30 border border-sky-200 text-white font-extrabold text-sm sm:text-base">🚀 Tốc Độ Ánh Sáng</span>`;
+            }
+            badgesEl.innerHTML = badgesHTML;
+
+            renderDetailedReview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderDetailedReview() {
+            const container = document.getElementById('review-container');
+            const letters = ['A', 'B', 'C', 'D'];
+
+            let html = `<h4 class="font-extrabold text-lg text-blue-700 border-b pb-2">Phần I: Trắc nghiệm nhiều lựa chọn</h4>`;
+            shuffledPart1.forEach((q, idx) => {
+                const chosenIdx = userAnswersPart1[q.id];
+                const correctIdx = q.mixedOptions.findIndex(o => o.isCorrect);
+                const isRight = chosenIdx === correctIdx;
+
+                html += `
+                    <div class="p-4 rounded-2xl border ${isRight ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'}">
+                        <p class="font-bold text-slate-900 mb-2">
+                            <span class="px-2 py-0.5 rounded text-xs font-extrabold text-white ${isRight ? 'bg-emerald-600' : 'bg-rose-600'} mr-1">
+                                Câu ${idx + 1} - ${isRight ? 'ĐÚNG' : 'SAI'}
+                            </span>
+                            ${q.q.replace(/\n/g, '<br>')}
+                        </p>
+                        <p class="text-sm text-slate-700">
+                            • Em chọn: <strong class="${isRight ? 'text-emerald-700' : 'text-rose-700'}">${chosenIdx !== undefined ? letters[chosenIdx] + '. ' + q.mixedOptions[chosenIdx].text : 'Chưa chọn'}</strong>
+                        </p>
+                        ${!isRight ? `<p class="text-sm text-emerald-700 mt-1">• Đáp án đúng: <strong>${letters[correctIdx]}. ${q.mixedOptions[correctIdx].text}</strong></p>` : ''}
+                    </div>
+                `;
+            });
+
+            html += `<h4 class="font-extrabold text-lg text-emerald-700 border-b pb-2 pt-4">Phần II: Trắc nghiệm Đúng / Sai</h4>`;
+            shuffledPart2.forEach((q, idx) => {
+                const ansObj = userAnswersPart2[q.id] || {};
+                html += `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50">
+                        <p class="font-bold text-slate-900 mb-3">Câu ${idx + 1} (Phần II): ${q.q}</p>
+                        <div class="space-y-2">
+                            ${q.subs.map(sub => {
+                                const userChoice = ansObj[sub.label];
+                                const ok = userChoice === sub.ans;
+                                return `
+                                    <div class="p-2.5 rounded-xl text-sm flex flex-wrap justify-between gap-2 ${ok ? 'bg-emerald-100/70 text-emerald-950' : 'bg-rose-100/70 text-rose-950'}">
+                                        <span><strong>${sub.label})</strong> ${sub.text}</span>
+                                        <span class="font-bold shrink-0">
+                                            Em chọn: ${userChoice === undefined ? 'Trống' : (userChoice ? 'Đúng' : 'Sai')} | Đáp án: ${sub.ans ? 'Đúng' : 'Sai'} ${ok ? '✅' : '❌'}
+                                        </span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function resetForNewTurn() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 7. QUẢN LÝ BẢNG ĐIỂM & XUẤT GOOGLE SHEET
+        // ==========================================
+        function getStoredScores() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveScoreRecord(record) {
+            const list = getStoredScores();
+            list.unshift(record);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            renderScoreTable();
+        }
+
+        function renderScoreTable() {
+            const list = getStoredScores();
+            const tbody = document.getElementById('score-table-body');
+            const emptyMsg = document.getElementById('empty-scores-msg');
+
+            if (list.length === 0) {
+                tbody.innerHTML = "";
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            tbody.innerHTML = list.map(row => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-3.5 text-slate-600">${row.timestamp}</td>
+                    <td class="p-3.5 font-bold text-slate-900">${row.name}</td>
+                    <td class="p-3.5 font-semibold text-blue-700">${row.className}</td>
+                    <td class="p-3.5 text-center font-extrabold text-emerald-600 text-base">${row.totalScore}</td>
+                    <td class="p-3.5 text-center font-medium">${row.part1Score}</td>
+                    <td class="p-3.5 text-center font-medium">${row.part2Score}</td>
+                    <td class="p-3.5 text-center font-mono">${row.duration}</td>
+                    <td class="p-3.5 text-center font-bold ${row.tabLeaves > 0 ? 'text-rose-600' : 'text-emerald-600'}">${row.tabLeaves}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Copy chuẩn định dạng Tab-Separated (TSV) để dán thẳng vào Google Sheet
+        function copyForGoogleSheet() {
+            const list = getStoredScores();
+            if (list.length === 0) {
+                showModal("Chưa Có Dữ Liệu", "Hiện chưa có kết quả nào để sao chép.", "📭");
+                return;
+            }
+            const headers = ["Thời gian nộp bài", "Họ và tên", "Lớp", "Tổng điểm", "Điểm phần I", "Điểm phần II", "Thời gian làm bài", "Số lần thoát tab"];
+            const rows = list.map(r => [r.timestamp, r.name, r.className, r.totalScore, r.part1Score, r.part2Score, r.duration, r.tabLeaves].join("\t"));
+            const tsvContent = [headers.join("\t"), ...rows].join("\n");
+
+            const tempArea = document.createElement("textarea");
+            tempArea.value = tsvContent;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempArea);
+
+            showModal("Đã Sao Chép Thành Công!", "Toàn bộ bảng điểm (8 cột chuẩn) đã được copy vào bộ nhớ tạm. Em chỉ cần mở Google Sheet và bấm Ctrl+V (Dán) là dữ liệu tự động chia đúng cột!", "✅");
+        }
+
+        // Xuất file CSV mở bằng Excel / Google Sheet
+        function exportCSV() {
+            const list = getStoredScores();
+            if (list.length === 0) {
+                showModal("Chưa Có Dữ Liệu", "Hiện chưa có kết quả nào để tải xuống.", "📭");
+                return;
+            }
+            const headers = ["Thời gian nộp bài", "Họ và tên", "Lớp", "Tổng điểm", "Điểm phần I", "Điểm phần II", "Thời gian làm bài", "Số lần thoát tab"];
+            const csvRows = [
+                headers.join(","),
+                ...list.map(r => [
+                    `"${r.timestamp}"`,
+                    `"${r.name}"`,
+                    `"${r.className}"`,
+                    r.totalScore,
+                    r.part1Score,
+                    r.part2Score,
+                    `"${r.duration}"`,
+                    r.tabLeaves
+                ].join(","))
+            ];
+            const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `KetQua_Sinh10_Bai10_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Gửi trực tiếp lên Google Apps Script Web App
+        function openGoogleSheetModal() {
+            const list = getStoredScores();
+            if (list.length === 0) {
+                showModal("Chưa Có Dữ Liệu", "Chưa có bài làm nào để gửi lên Google Sheet.", "📭");
+                return;
+            }
+            const extraInput = document.getElementById('modal-extra-input');
+            extraInput.classList.remove('hidden');
+            const savedUrl = localStorage.getItem("gsheet_webhook_url") || DEFAULT_GSHEET_WEBHOOK;
+            document.getElementById('gsheet-url-input').value = savedUrl;
+
+            showModal(
+                "Gửi Điểm Về Google Sheet",
+                "Nhập đường dẫn Web App (Google Apps Script) của giáo viên để đồng bộ kết quả mới nhất.",
+                "☁️",
+                true,
+                async () => {
+                    const url = document.getElementById('gsheet-url-input').value.trim();
+                    if (!url) return;
+                    localStorage.setItem("gsheet_webhook_url", url);
+                    const latest = list[0];
+                    await sendPayloadToGoogleSheet(url, latest, true);
+                }
+            );
+        }
+
+        async function autoSendToGoogleSheet(record) {
+            const url = localStorage.getItem("gsheet_webhook_url") || DEFAULT_GSHEET_WEBHOOK;
+            const statusEl = document.getElementById('auto-sync-status');
+            if (!url || !statusEl) return;
+
+            statusEl.innerHTML = `<span>⏳</span> Đang tự động gửi kết quả về Google Sheet của giáo viên...`;
+            const ok = await sendPayloadToGoogleSheet(url, record, false);
+            if (ok) {
+                statusEl.innerHTML = `<span>✅</span> Đã tự động lưu điểm vào Google Sheet của giáo viên thành công!`;
+            } else {
+                statusEl.innerHTML = `<span>⚠️</span> Không thể kết nối mạng để gửi tự động. Em hãy tải file hoặc báo giáo viên nhé!`;
+            }
+        }
+
+        async function sendPayloadToGoogleSheet(url, record, showPopup) {
+            const payload = {
+                "Thời gian nộp bài": record.timestamp,
+                "Họ và tên": record.name,
+                "Lớp": record.className,
+                "Tổng điểm": record.totalScore,
+                "Điểm phần I": record.part1Score,
+                "Điểm phần II": record.part2Score,
+                "Thời gian làm bài": record.duration,
+                "Số lần thoát tab": record.tabLeaves
+            };
+            try {
+                await fetch(url, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                if (showPopup) {
+                    document.getElementById('modal-extra-input').classList.add('hidden');
+                    showModal("Đã Gửi Dữ Liệu!", "Kết quả đã được gửi tới Google Sheet Webhook thành công!", "✅");
+                }
+                return true;
+            } catch (err) {
+                if (showPopup) {
+                    document.getElementById('modal-extra-input').classList.add('hidden');
+                    showModal("Lỗi Kết Nối", "Không thể gửi tới URL này. Vui lòng kiểm tra lại link Google Apps Script.", "❌");
+                }
+                return false;
+            }
+        }
+
+        function confirmClearScores() {
+            showModal("Xóa Lịch Sử Điểm", "Em có chắc chắn muốn xóa toàn bộ bảng điểm lưu trên trình duyệt này không?", "🗑️", true, () => {
+                localStorage.removeItem(STORAGE_KEY);
+                renderScoreTable();
+                closeModal();
+            });
+        }
+
+        // ==========================================
+        // 8. XUẤT FILE ĐỀ THI WORD (.DOC)
+        // ==========================================
+        function downloadDocx() {
+            playTone('click');
+            const letters = ['A', 'B', 'C', 'D'];
+            let content = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Đề Kiểm Tra Sinh Học 10 - Bài 10</title>
+                <style>body { font-family: 'Times New Roman', serif; font-size: 13pt; line-height: 1.5; }</style>
+                </head><body>
+                <h2 style="text-align:center;">BÀI 10: TRAO ĐỔI CHẤT QUA MÀNG TẾ BÀO</h2>
+                <h3>PHẦN I: TRẮC NGHIỆM NHIỀU LỰA CHỌN</h3>
+            `;
+
+            part1Bank.forEach((q, idx) => {
+                content += `<p><b>Câu ${idx + 1}:</b> ${q.q.replace(/\n/g, '<br>')}</p>`;
+                q.options.forEach((opt, i) => {
+                    content += `<p style="margin-left:20px;">${letters[i]}. ${opt}</p>`;
+                });
+            });
+
+            content += `<h3>PHẦN II: TRẮC NGHIỆM ĐÚNG / SAI</h3>`;
+            part2Bank.forEach((q, idx) => {
+                content += `<p><b>Câu ${idx + 35}:</b> ${q.q}</p>`;
+                q.subs.forEach(s => {
+                    content += `<p style="margin-left:20px;">${s.label}) ${s.text}</p>`;
+                });
+            });
+
+            content += `</body></html>`;
+
+            const blob = new Blob(['\ufeff', content], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'De_Trac_Nghiem_Sinh10_Bai10.doc';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==========================================
+        // 9. CHUYỂN TAB & MODAL UI
+        // ==========================================
+        function switchTab(tabName) {
+            playTone('click');
+            const examTab = document.getElementById('tab-exam');
+            const scoresTab = document.getElementById('tab-scores');
+            const btnExam = document.getElementById('tab-btn-exam');
+            const btnScores = document.getElementById('tab-btn-scores');
+
+            if (tabName === 'exam') {
+                examTab.classList.remove('hidden');
+                scoresTab.classList.add('hidden');
+                btnExam.className = "tab-active px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2";
+                btnScores.className = "tab-inactive px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2";
+            } else {
+                examTab.classList.add('hidden');
+                scoresTab.classList.remove('hidden');
+                btnScores.className = "tab-active px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2";
+                btnExam.className = "tab-inactive px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2";
+                renderScoreTable();
+            }
+        }
+
+        function showModal(title, message, icon = "ℹ️", showConfirm = false, onConfirm = null) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('modal-icon').textContent = icon;
+
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+
+            if (showConfirm && onConfirm) {
+                confirmBtn.classList.remove('hidden');
+                cancelBtn.textContent = "Hủy";
+                confirmBtn.onclick = onConfirm;
+            } else {
+                confirmBtn.classList.add('hidden');
+                cancelBtn.textContent = "Đã hiểu";
+                document.getElementById('modal-extra-input').classList.add('hidden');
+            }
+
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+            document.getElementById('modal-extra-input').classList.add('hidden');
+        }
+
+        // Khởi tạo bảng điểm khi tải trang
+        window.onload = function() {
+            renderScoreTable();
+        };
+    </script>
+</body>
+</html>
